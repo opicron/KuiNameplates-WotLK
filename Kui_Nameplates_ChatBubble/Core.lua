@@ -191,13 +191,30 @@ local function ProcessQueueForNameplate(frame)
 			table.remove(chatQueue, i)
 		-- Process matching messages
 		elseif queuedMsg.sender == frameName then
-			-- Found a match! Display the chat bubble directly (ensure we pass kui frame)
-			-- frame parameter should already be the kui frame since it has frame.name.text
-			DisplayChatBubbleOnFrame(frame, queuedMsg.message, queuedMsg.msgType)
+			-- Check if ANY nameplate with this sender name already has a visible bubble
+			local senderHasBubble = false
+			if addon.frameList then
+				for _, nameplate in ipairs(addon.frameList) do
+					if nameplate.kui and nameplate.kui.name and nameplate.kui.name.text then
+						local plateName = nameplate.kui.name.text
+						if plateName == queuedMsg.sender and nameplate.kui.chatBubbles and nameplate.kui.chatBubbles:IsShown() then
+							senderHasBubble = true
+							break
+						end
+					end
+				end
+			end
 			
-			-- Don't remove from queue - let timeout handle it so message can redisplay if camera moves
-			-- Only process one message per frame update to avoid spam
-			break
+			-- Only show queued message if no other nameplate with same name has visible bubble
+			if not senderHasBubble then
+				-- Found a match! Display the chat bubble directly (ensure we pass kui frame)
+				-- frame parameter should already be the kui frame since it has frame.name.text
+				DisplayChatBubbleOnFrame(frame, queuedMsg.message, queuedMsg.msgType)
+				
+				-- Don't remove from queue - let timeout handle it so message can redisplay if camera moves
+				-- Only process one message per frame update to avoid spam
+				break
+			end
 		end
 	end
 end
